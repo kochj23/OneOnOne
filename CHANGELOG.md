@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-11-11
+
+### Changed
+- AI: migrated to NovaAIKit 1.0.0 (Auto, Ollama, MLX, TinyLLM, TinyChat, OpenWebUI, Nova Gateway, OpenRouter,
+  OpenAI; Auto failover with timeouts and retries; model picker and editable URLs; AI on/off; status
+  indicator; Keychain-only keys under `com.jkoch.oneonone.*`, sent only over https). `AIService` keeps only the
+  app's prompts, output checks and built-in fallbacks; the settings tab is `NovaAISettingsView`.
+- Every AI feature (meeting summary, action items, conversation starters, weekly recap, follow-ups, goal
+  analysis, email summary for Nova) now always returns a result: AI, or a deterministic built-in result when AI
+  is off, unreachable or its reply fails the check. Results show their source; the local API returns `source`.
+- Meeting summary and goal analysis now work on iOS too.
+- The multi-model load balancer and its toggles are replaced by NovaAIKit's Auto failover.
+
+### Security
+- One-time migration: old AI settings move to NovaAIKit; the OpenRouter key moves from
+  `com.jordankoch.oneonone.openrouter` to `com.jkoch.oneonone.openrouter` (old item deleted after a verified
+  copy); plaintext OpenAI keys in UserDefaults move to the Keychain; Google/Azure/AWS/IBM secrets are deleted.
+  Those backends are not supported.
+
+### Removed
+- Old AI client code: `AIService+LoadBalancing`, `ModelRegistry`, `OpenRouterProvider`, `LLMBackendType`,
+  `KeychainStore`, `ChatMessage`, the unused widget copies of `AIBackendManager*` / `AIBackendStatusMenu`, and
+  the unused `Python/ai_daemon.py`. `LoadBalancerTests` were rewritten as `AIKitAdoptionTests` (7 categories).
+
+### Fixed
+- The iOS app builds again (the widget's `AIBackendManager` used `Process`, and the app icon had no iOS entry).
+- Ad hoc / locally signed builds skip iCloud setup instead of crashing when the iCloud entitlement is missing.
+- `GET /api/status` reports the real app version.
+- Zero compiler warnings (unused CloudKit `save` results, test warnings).
+
+## Post-2.8.0 work (not released on its own; superseded by 2.9.0)
+
 ### Added
 - Multi-model LLM load balancer layered onto the existing AIService providers:
   OpenRouter frontier models (one Keychain-stored key), an optional Nova Gateway

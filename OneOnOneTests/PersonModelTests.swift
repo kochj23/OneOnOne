@@ -141,12 +141,11 @@ final class PersonModelTests: XCTestCase {
         // Person uses synthesized Hashable, so same-ID different-name are distinct in Set
         // because Person compares all fields (unlike Meeting which overrides == to use id only)
         let id = UUID()
-        let date = Date()
         let p1 = Person(id: id, name: "Alice")
         // Two Person values created from the same init call at different times
         // will have different createdAt/updatedAt, so they differ.
         // Verify that at minimum, identical structs hash equally:
-        var p2 = p1
+        let p2 = p1
         var set: Set<Person> = [p1]
         set.insert(p2)
         XCTAssertEqual(set.count, 1, "Identical Person values should deduplicate in Set")

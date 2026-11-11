@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import NovaAIKit
 
 struct SettingsView: View {
     #if !os(tvOS)
@@ -43,7 +44,7 @@ struct SettingsView: View {
                     Label("Backup", systemImage: "externaldrive")
                 }
         }
-        .frame(width: 500, height: 400)
+        .frame(width: 560, height: 560)
     }
 
     // MARK: - General Settings
@@ -132,8 +133,10 @@ struct SettingsView: View {
     // MARK: - AI Settings
 
     private var aiSettings: some View {
-        AISettingsView()
-            .padding()
+        NovaAISettingsView(
+            ai: AppAI.shared,
+            footer: "When AI is off or unreachable, OneOnOne uses its built-in summaries, action-item detection, conversation starters, weekly recap and goal analysis; with AI off, nothing leaves this device."
+        )
     }
 
     // MARK: - Backup Settings

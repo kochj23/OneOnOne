@@ -88,6 +88,20 @@ class CloudKitService: ObservableObject {
             || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
+    /// True when this build carries the CloudKit entitlement. Ad hoc / locally signed builds don't, and
+    /// `CKContainer(identifier:)` traps without it, so sync is disabled instead.
+    static var hasCloudKitEntitlement: Bool {
+        #if os(macOS)
+        guard let task = SecTaskCreateFromSelf(nil),
+              let value = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-services" as CFString, nil) else {
+            return false
+        }
+        return (value as? [String])?.contains("CloudKit") == true
+        #else
+        return true
+        #endif
+    }
+
     private func setupContainer() {
         // Skip CloudKit under XCTest — see `isRunningUnderTests`. Sync is disabled
         // gracefully instead of crashing; production launches are unaffected.
@@ -95,6 +109,12 @@ class CloudKitService: ObservableObject {
             isConfigured = false
             isCloudAvailable = false
             syncError = "iCloud sync disabled under tests"
+            return
+        }
+        guard Self.hasCloudKitEntitlement else {
+            isConfigured = false
+            isCloudAvailable = false
+            syncError = "iCloud sync unavailable: this build is not signed with the iCloud entitlement"
             return
         }
         container = CKContainer(identifier: "iCloud.com.jordankoch.OneOnOne")
@@ -154,7 +174,7 @@ class CloudKitService: ObservableObject {
         // Create custom zone
         let zone = CKRecordZone(zoneID: zoneID)
         do {
-            try await privateDatabase.save(zone)
+            _ = try await privateDatabase.save(zone)
             print("[CloudKit] Zone created successfully")
         } catch {
             // Zone likely already exists, which is fine
@@ -175,7 +195,7 @@ class CloudKitService: ObservableObject {
         subscription.notificationInfo = notificationInfo
 
         do {
-            try await privateDatabase.save(subscription)
+            _ = try await privateDatabase.save(subscription)
             print("[CloudKit] Subscribed to changes")
         } catch {
             // Subscription may already exist, which is fine

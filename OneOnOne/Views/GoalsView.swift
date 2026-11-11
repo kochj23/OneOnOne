@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import NovaAIKit
 
 struct GoalsView: View {
     @EnvironmentObject var dataStore: DataStore
@@ -400,6 +401,7 @@ struct GoalDetailView: View {
     @State private var showAIAnalysis = false
     @State private var aiAnalysis: String?
     @State private var isAnalyzing = false
+    @State private var aiAnalysisSource: String?
 
     var body: some View {
         ScrollView {
@@ -470,6 +472,8 @@ struct GoalDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isAnalyzing)
+
+                NovaAIStatusIndicator(ai: AppAI.shared, showsLabel: false)
             }
 
             if let description = goal.description {
@@ -684,6 +688,11 @@ struct GoalDetailView: View {
                     .foregroundColor(ModernColors.pink)
                 Text("AI Analysis")
                     .modernHeader(size: .small)
+                if let source = aiAnalysisSource {
+                    Text(source)
+                        .font(.system(size: 11))
+                        .foregroundColor(ModernColors.textSecondary)
+                }
             }
 
             Text(analysis)
@@ -714,35 +723,19 @@ struct GoalDetailView: View {
         newMilestoneTitle = ""
     }
 
-    #if os(macOS)
     private func analyzeGoal() {
         isAnalyzing = true
-        Task {
-            do {
-                let meetings = goal.relatedMeetingIds.compactMap { id in
-                    dataStore.meetings.first { $0.id == id }
-                }
-                let analysis = try await AIService.shared.analyzeGoalProgress(
-                    goal: goal,
-                    relatedMeetings: meetings
-                )
-                await MainActor.run {
-                    aiAnalysis = analysis
-                    isAnalyzing = false
-                }
-            } catch {
-                await MainActor.run {
-                    isAnalyzing = false
-                }
-                print("AI Analysis error: \(error)")
+        Task { @MainActor in
+            let meetings = goal.relatedMeetingIds.compactMap { id in
+                dataStore.meetings.first { $0.id == id }
             }
+            // Never throws: AI when available, otherwise the built-in progress analysis.
+            let result = await AIService.analyzeGoalProgress(goal: goal, relatedMeetings: meetings)
+            aiAnalysis = result.value
+            aiAnalysisSource = result.source.label
+            isAnalyzing = false
         }
     }
-    #else
-    private func analyzeGoal() {
-        // AI features only available on macOS
-    }
-    #endif
 }
 
 #Preview {

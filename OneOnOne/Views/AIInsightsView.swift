@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import NovaAIKit
 
 #if os(macOS)
 struct AIInsightsView: View {
@@ -74,7 +75,7 @@ struct AIInsightsView: View {
                         .modernHeader(size: .large)
                 }
 
-                Text("Powered by local AI models")
+                NovaAIStatusIndicator(ai: AppAI.shared)
                     .font(.system(size: 14))
                     .foregroundColor(ModernColors.textTertiary)
             }
@@ -625,44 +626,31 @@ struct AIInsightsView: View {
     }
 
     private func generateWeeklyRecap() async {
-        do {
-            let weekMeetings = dataStore.meetings.filter {
-                $0.date > Calendar.current.date(byAdding: .day, value: -7, to: Date())!
-            }
-            let openItems = dataStore.openActionItems()
+        let weekAgo = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date().addingTimeInterval(-7 * 86_400)
+        let weekMeetings = dataStore.meetings.filter { $0.date > weekAgo }
+        let openItems = dataStore.openActionItems()
 
-            let recap = try await AIService.shared.generateWeeklyRecap(
-                meetings: weekMeetings,
-                openActionItems: Array(openItems.prefix(20))
-            )
-
-            await MainActor.run {
-                weeklyRecap = recap
-            }
-        } catch {
-            print("Weekly recap error: \(error)")
-        }
+        // Never throws: AI when available, otherwise the built-in recap (counts + priorities).
+        let recap = await AIService.generateWeeklyRecap(
+            meetings: weekMeetings,
+            openActionItems: Array(openItems.prefix(20))
+        )
+        weeklyRecap = recap.isAI ? recap.value : "\(recap.value)\n\n(\(recap.source.label) summary: AI is off or unavailable.)"
     }
 
     private func generateConversationTopics() async {
         var topics: [(person: Person, topics: [String])] = []
 
         for person in dataStore.people.prefix(5) {
-            do {
-                let meetings = dataStore.meetings(for: person.id)
-                let suggestions = try await AIService.shared.suggestConversationTopics(
-                    for: person,
-                    recentMeetings: Array(meetings.prefix(5))
-                )
-                topics.append((person: person, topics: suggestions))
-            } catch {
-                print("Conversation topics error for \(person.name): \(error)")
-            }
+            let meetings = dataStore.meetings(for: person.id)
+            let suggestions = await AIService.suggestConversationTopics(
+                for: person,
+                recentMeetings: Array(meetings.prefix(5))
+            )
+            topics.append((person: person, topics: suggestions.value))
         }
 
-        await MainActor.run {
-            conversationTopics = topics
-        }
+        conversationTopics = topics
     }
 }
 

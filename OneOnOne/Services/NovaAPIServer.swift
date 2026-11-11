@@ -173,7 +173,7 @@ class NovaAPIServer {
             return jsonResponse([
                 "status": "running",
                 "app": "OneOnOne",
-                "version": "1.0",
+                "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
                 "port": "\(port)"
             ])
 
@@ -225,12 +225,8 @@ class NovaAPIServer {
 
         let context = json["context"] ?? ""
 
-        do {
-            let summary = try await AIService.shared.summarizeEmailForNova(content: content, context: context)
-            return jsonResponse(["summary": summary])
-        } catch {
-            return errorResponse(status: 500, message: "AI summarization failed: \(error.localizedDescription)")
-        }
+        let result = await AIService.summarizeEmailForNova(content: content, context: context)
+        return jsonResponse(["summary": result.value, "source": result.source.label])
     }
 
     private func handleGenerateMeetingSummary(meetingId: UUID) async -> String {
@@ -244,18 +240,11 @@ class NovaAPIServer {
 
         let attendeeNames = meeting.attendees.compactMap { DataStore.shared.person(for: $0)?.name }
 
-        do {
-            let summary = try await AIService.shared.generateMeetingSummary(
-                notes: meeting.notes,
-                attendees: attendeeNames
-            )
-            var updated = meeting
-            updated.summary = summary
-            DataStore.shared.updateMeeting(updated)
-            return jsonResponse(["summary": summary, "meetingId": meetingId.uuidString])
-        } catch {
-            return errorResponse(status: 500, message: "Summary generation failed: \(error.localizedDescription)")
-        }
+        let result = await AIService.generateMeetingSummary(notes: meeting.notes, attendees: attendeeNames)
+        var updated = meeting
+        updated.summary = result.value
+        DataStore.shared.updateMeeting(updated)
+        return jsonResponse(["summary": result.value, "meetingId": meetingId.uuidString, "source": result.source.label])
     }
 
     // MARK: - Response Helpers

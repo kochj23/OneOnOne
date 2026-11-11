@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import NovaAIKit
 
 struct MeetingsView: View {
     @EnvironmentObject var dataStore: DataStore
@@ -359,6 +360,7 @@ struct MeetingDetailView: View {
     @State private var newActionItemAssignee: UUID? = nil
     @State private var showDueDatePicker = false
     @State private var aiSummaryError: String? = nil
+    @State private var aiSummarySource: String?
     @State private var showEditMeeting = false
 
     var body: some View {
@@ -444,6 +446,8 @@ struct MeetingDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isGeneratingSummary)
+
+                NovaAIStatusIndicator(ai: AppAI.shared, showsLabel: false)
             }
 
             HStack(spacing: 16) {
@@ -555,6 +559,11 @@ struct MeetingDetailView: View {
                         Text("AI Summary")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(ModernColors.pink)
+                        if let source = aiSummarySource {
+                            Text(source)
+                                .font(.system(size: 11))
+                                .foregroundColor(ModernColors.textSecondary)
+                        }
                     }
 
                     Text(summary)
@@ -857,7 +866,6 @@ struct MeetingDetailView: View {
         .glassCard()
     }
 
-    #if os(macOS)
     private func generateSummary() {
         guard !meeting.notes.isEmpty else {
             aiSummaryError = "Please add meeting notes first before generating a summary."
@@ -866,34 +874,21 @@ struct MeetingDetailView: View {
 
         aiSummaryError = nil
         isGeneratingSummary = true
-        Task {
-            do {
-                let attendeeNames = meeting.attendees.compactMap {
-                    dataStore.person(for: $0)?.name
-                }
-                let summary = try await AIService.shared.generateMeetingSummary(
-                    notes: meeting.notes,
-                    attendees: attendeeNames
-                )
-                await MainActor.run {
-                    aiSummary = summary
-                    meeting.summary = summary
-                    isGeneratingSummary = false
-                }
-            } catch {
-                await MainActor.run {
-                    isGeneratingSummary = false
-                    aiSummaryError = "AI Summary failed: \(error.localizedDescription)"
-                }
-                print("AI Summary error: \(error)")
+        Task { @MainActor in
+            let attendeeNames = meeting.attendees.compactMap {
+                dataStore.person(for: $0)?.name
             }
+            // Never throws: AI when available, otherwise the built-in extractive summary.
+            let result = await AIService.generateMeetingSummary(
+                notes: meeting.notes,
+                attendees: attendeeNames
+            )
+            aiSummary = result.value
+            aiSummarySource = result.source.label
+            meeting.summary = result.value
+            isGeneratingSummary = false
         }
     }
-    #else
-    private func generateSummary() {
-        aiSummaryError = "AI features are only available on macOS"
-    }
-    #endif
 }
 
 #Preview {
