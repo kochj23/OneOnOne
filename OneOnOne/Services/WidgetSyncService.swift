@@ -39,6 +39,7 @@ class WidgetSyncService {
 
     /// Syncs the current app data to the widget
     func syncToWidget() {
+        guard !CloudKitService.isDemoMode else { return }   // keep the real widget data
         let dataStore = DataStore.shared
 
         let widgetData = createWidgetData(

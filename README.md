@@ -25,6 +25,17 @@ Written by Jordan Koch.
 
 ---
 
+<!-- watch-it-play:start -->
+## See it in action
+
+A narrated tour of OneOnOne (Nova's AI voice; all data on screen is synthetic sample data).
+
+**[OneOnOne: a manager's 1:1 notebook with local AI recaps](https://www.youtube.com/watch?v=k9e3QiZzBMQ)**
+
+<a href="https://www.youtube.com/watch?v=k9e3QiZzBMQ"><img src="https://img.youtube.com/vi/k9e3QiZzBMQ/hqdefault.jpg" width="640" alt="OneOnOne: a manager's 1:1 notebook with local AI recaps"></a>
+
+<!-- watch-it-play:end -->
+
 ## Contents
 
 - [Screenshots](#screenshots)
@@ -370,6 +381,12 @@ Build from source (see below) or install through TestFlight.
 Sign in to iCloud on every device and enable iCloud for OneOnOne. Sync runs in the background through
 CloudKit in builds signed with the iCloud entitlement. Synced: people, meetings, action items, goals, OKRs,
 feedback, career profiles, sentiment history and recording metadata.
+
+### Demo mode
+
+Launch with `ONEONONE_DEMO=1` (for example `open -n --env ONEONONE_DEMO=1 -a OneOnOne`) to try the app, or record it,
+without touching your data. Demo mode turns iCloud sync off, leaves the widget alone, keeps its data in
+`~/Library/Application Support/OneOnOne-Demo`, and seeds it with an invented team, meetings and goals on first launch.
 
 ---
 

@@ -83,6 +83,9 @@ class CloudKitService: ObservableObject {
     /// valid iCloud entitlement, so `CKContainer(identifier:)` os_crashes the host
     /// on launch (EXC_BREAKPOINT) before any test runs. Detected two ways for
     /// robustness across `xcodebuild test` and CI.
+    /// Demo mode (ONEONONE_DEMO=1): no iCloud at all, a separate local data folder seeded with synthetic people.
+    static var isDemoMode: Bool { ProcessInfo.processInfo.environment["ONEONONE_DEMO"] == "1" }
+
     static var isRunningUnderTests: Bool {
         NSClassFromString("XCTestCase") != nil
             || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -105,10 +108,10 @@ class CloudKitService: ObservableObject {
     private func setupContainer() {
         // Skip CloudKit under XCTest — see `isRunningUnderTests`. Sync is disabled
         // gracefully instead of crashing; production launches are unaffected.
-        guard !Self.isRunningUnderTests else {
+        guard !Self.isRunningUnderTests, !Self.isDemoMode else {
             isConfigured = false
             isCloudAvailable = false
-            syncError = "iCloud sync disabled under tests"
+            syncError = Self.isDemoMode ? "iCloud sync off in demo mode" : "iCloud sync disabled under tests"
             return
         }
         guard Self.hasCloudKitEntitlement else {
